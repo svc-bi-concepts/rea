@@ -1,0 +1,4 @@
+# Run the repository's own gate for the Test step. It starts with `npm ci`
+# because the step runs in a fresh worktree without node_modules.
+commands:
+  test: "sh .yardr/check"
