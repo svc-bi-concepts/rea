@@ -978,6 +978,9 @@ without executing tests or building. A missing Git base reports how to fetch
 it or select another revision.
 
 Source typechecking needs no compiled runtime or generated test metadata.
+`npm run typecheck` runs one TypeScript checker (`--checkers 1`): each
+additional checker builds its own copy of the program's types, so the default
+four nearly double peak memory for about two seconds of saved wall time.
 `npm run build:cached` compiles the CLI/MCP runtime and its packaged skill.
 Turbo's strict task environment preserves caller-selected `GOMAXPROCS`,
 `GOMEMLIMIT`, and `UV_THREADPOOL_SIZE` for resource-constrained builds and
