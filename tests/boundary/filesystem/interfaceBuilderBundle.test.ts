@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -22,6 +21,7 @@ import {
   invalidInterfaceBuilderEncodings,
 } from "../../fixtures/interfaceBuilderEncoding.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
+import { xcodeToolUnavailable } from "../../support/xcodeTool.js";
 
 const compile = promisify(execFile);
 
@@ -913,9 +913,11 @@ describe("bounded Interface Builder archive decoding", () => {
     );
   });
 
-  it.skipIf(process.platform !== "darwin" || !existsSync("/usr/bin/ibtool"))(
+  it.skipIf(process.platform !== "darwin")(
     "decodes an Xcode-compiled storyboard NIB and recovers its UI routes",
-    async () => {
+    async ({ skip }) => {
+      const ibtoolUnavailable = xcodeToolUnavailable("ibtool");
+      if (ibtoolUnavailable !== undefined) skip(ibtoolUnavailable);
       const root = await createTestTempDirectory("rea-ib-compiled-test-");
       const bundle = join(root, "Example.app");
       const resources = join(bundle, "Contents", "Resources");

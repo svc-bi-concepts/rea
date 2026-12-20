@@ -117,6 +117,16 @@ const resolveAlias = (
     files,
   });
 
+// Node's packageImportsResolve rejects imports names starting with "#/" before
+// v24.14.0 and v25.4.0, which includes Node 22 and 24.11-24.13 inside
+// package.json engines. rea resolves them as the newer releases do.
+const nodeAcceptsSlashImportsNames = (() => {
+  const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
+  if (major === 24) return minor >= 14;
+  if (major === 25) return minor >= 4;
+  return major > 25;
+})();
+
 describe("literal package import keys compared with Node", () => {
   it("matches literal imports keys containing path-like bytes in both Node loaders", async () => {
     const root = await createTestTempDirectory("rea-import-alias-literal-");
@@ -136,13 +146,21 @@ describe("literal package import keys compared with Node", () => {
         join(root, "main.cjs"),
         specifier,
       );
-      expect(required.error_code).toBeNull();
-      expect(posixRelative(root, required.target ?? "")).toBe("target.cjs");
       const imported = await nodeImportTarget(root, specifier);
-      expect(imported.error_code).toBeNull();
-      expect(posixRelative(root, fileURLToPath(imported.target ?? ""))).toBe(
-        "target.cjs",
-      );
+      if (specifier.startsWith("#/") && !nodeAcceptsSlashImportsNames) {
+        for (const outcome of [required, imported])
+          expect(outcome).toEqual({
+            target: null,
+            error_code: "ERR_INVALID_MODULE_SPECIFIER",
+          });
+      } else {
+        expect(required.error_code).toBeNull();
+        expect(posixRelative(root, required.target ?? "")).toBe("target.cjs");
+        expect(imported.error_code).toBeNull();
+        expect(posixRelative(root, fileURLToPath(imported.target ?? ""))).toBe(
+          "target.cjs",
+        );
+      }
       for (const moduleKind of ["require", "import"] as const)
         expect(
           resolveAlias(inventoried, specifier, "main.cjs", moduleKind),

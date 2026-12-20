@@ -823,13 +823,18 @@ it.skipIf(!onDarwin)(
         ["-e", 'process.title = "npm run check"; setInterval(() => {}, 1_000)'],
       );
       children.push(titleMutated);
+      // The child sets its title only once Node has started; Node 22 starts
+      // slowly enough under a loaded gate to miss expect.poll's 1 s default.
       await expect
-        .poll(async () => {
-          const process = (await host.listProcesses()).find(
-            ({ pid }) => pid === titleMutated.pid,
-          );
-          return process?.command ?? "";
-        })
+        .poll(
+          async () => {
+            const process = (await host.listProcesses()).find(
+              ({ pid }) => pid === titleMutated.pid,
+            );
+            return process?.command ?? "";
+          },
+          { timeout: 10_000 },
+        )
         .toMatch(/^npm run check/u);
 
       const processes = await host.listProcesses();

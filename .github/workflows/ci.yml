@@ -413,6 +413,14 @@ jobs:
           tests/boundary/process/processCaptureLifecycle.test.ts
           tests/boundary/process/processCli.test.ts
           tests/boundary/mcp/sessionMcp.test.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Verify Node-oracle boundaries on Node 22
+        run: >-
+          npx vitest run --coverage.enabled=false
+          tests/boundary/javascript/packageImportAliases.test.ts
+          tests/boundary/process/darwinProcessRunTokenReader.test.ts
 
   reconstruction-readiness:
     name: Reconstruction readiness

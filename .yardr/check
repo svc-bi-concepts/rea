@@ -1,0 +1,23 @@
+#!/bin/sh
+# Take a shared gate slot on the build host when available; elsewhere this is a no-op.
+gate_slot=$HOME/ws_yardr/integrations/gate-slot.sh
+if [ -z "${YARD_GATE_SLOT_HELD:-}" ] && [ -f "$gate_slot" ]; then exec sh "$gate_slot" -- sh "$0" "$@"; fi
+
+# Merge gate: locked install, static checks, then the full test suite.
+set -e
+
+# Prefer the Node major pinned in .nvmrc when Homebrew has it installed
+# keg-only beside a different default node.
+nvmrc=$(dirname "$0")/../.nvmrc
+node_major=
+if [ -f "$nvmrc" ]; then
+  node_major=$(sed -n '1s/^v\{0,1\}\([0-9][0-9]*\).*/\1/p' "$nvmrc")
+fi
+if [ -n "$node_major" ] && [ -d "/opt/homebrew/opt/node@$node_major/bin" ]; then
+  PATH=/opt/homebrew/opt/node@$node_major/bin:$PATH
+  export PATH
+fi
+
+npm ci
+npm run check
+npm test
