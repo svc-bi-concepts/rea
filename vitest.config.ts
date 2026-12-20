@@ -101,7 +101,10 @@ const TEST_PROJECTS = [
   {
     name: "mcp-boundary",
     include: ["tests/boundary/mcp/**/*.test.ts"],
-    pool: "threads" as const,
+    // Worker threads share the main process's memory, so this lane's server
+    // graphs and session heaps add up in one process. Forks bound memory per
+    // test process and release it when each worker exits.
+    pool: "forks" as const,
     maxWorkers: MAX_TEST_WORKERS,
     // Each file creates and closes an explicit in-memory MCP session. Reuse the
     // immutable server graph so module startup does not outweigh transport work.
