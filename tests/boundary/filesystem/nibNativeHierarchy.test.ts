@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createTestTempDirectory } from "../../fixtures/temporaryDirectory.js";
 import { decodeNibArchive } from "../../../src/artifacts/apple/NibArchive.js";
@@ -17,8 +17,10 @@ import {
   interfaceBuilderUidCases,
 } from "../../fixtures/interfaceBuilderMalformedUid.js";
 import { cliTest } from "../../support/cli/cliFixture.js";
+import { xcodeToolUnavailable } from "../../support/xcodeTool.js";
 
 const compile = promisify(execFile);
+const ibtoolUnavailable = xcodeToolUnavailable("ibtool");
 
 const compileNestedViews = async (depth: number, withWindow = false) => {
   const root = await createTestTempDirectory("rea-nib-hierarchy-");
@@ -60,6 +62,10 @@ const compileNestedViews = async (depth: number, withWindow = false) => {
 describe.skipIf(process.platform !== "darwin")(
   "native compiled NIB view hierarchy",
   () => {
+    beforeEach(({ skip }) => {
+      if (ibtoolUnavailable !== undefined) skip(ibtoolUnavailable);
+    });
+
     it.each([4, 40])(
       "recovers every serialized superview link for %i nested views",
       async (depth) => {
