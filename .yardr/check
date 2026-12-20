@@ -5,6 +5,15 @@ if [ -z "${YARD_GATE_SLOT_HELD:-}" ] && [ -f "$gate_slot" ]; then exec sh "$gate
 
 # Merge gate: locked install, static checks, then the full test suite.
 set -e
+
+# Prefer the Node major pinned in .nvmrc when Homebrew has it installed
+# keg-only beside a different default node.
+node_major=$(sed -n '1s/^v\{0,1\}\([0-9][0-9]*\).*/\1/p' "$(dirname "$0")/../.nvmrc")
+if [ -n "$node_major" ] && [ -d "/opt/homebrew/opt/node@$node_major/bin" ]; then
+  PATH=/opt/homebrew/opt/node@$node_major/bin:$PATH
+  export PATH
+fi
+
 npm ci
 npm run check
 npm test
