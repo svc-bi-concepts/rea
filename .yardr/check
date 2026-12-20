@@ -8,7 +8,11 @@ set -e
 
 # Prefer the Node major pinned in .nvmrc when Homebrew has it installed
 # keg-only beside a different default node.
-node_major=$(sed -n '1s/^v\{0,1\}\([0-9][0-9]*\).*/\1/p' "$(dirname "$0")/../.nvmrc")
+nvmrc=$(dirname "$0")/../.nvmrc
+node_major=
+if [ -f "$nvmrc" ]; then
+  node_major=$(sed -n '1s/^v\{0,1\}\([0-9][0-9]*\).*/\1/p' "$nvmrc")
+fi
 if [ -n "$node_major" ] && [ -d "/opt/homebrew/opt/node@$node_major/bin" ]; then
   PATH=/opt/homebrew/opt/node@$node_major/bin:$PATH
   export PATH
